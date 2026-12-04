@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Respira · Guía de ejercicios</title>
+<style>
+  :root { --bg:#0e1726; --panel:#17233a; --text:#eef3fb; --muted:#9fb0cc; --accent:#6fd3c7; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  [hidden] { display:none !important; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text);
+         min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px 16px; line-height:1.5; }
+  h1 { font-size:1.7rem; font-weight:600; }
+  .sub { color:var(--muted); margin-bottom:20px; text-align:center; }
+  main { width:100%; max-width:520px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+  button, select { font:inherit; color:var(--text); background:var(--panel); border:1px solid #2c3d5e;
+                   border-radius:10px; padding:10px 16px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tabs button[aria-pressed="true"], .primary { background:var(--accent); border-color:var(--accent); color:#06231f; font-weight:600; }
+  .about { margin-bottom:16px; padding:12px 14px; background:var(--panel); border-radius:12px; font-size:.95rem; }
+  .about p + p { margin-top:6px; }
+  .about strong { color:var(--accent); }
+  .tabs button:last-child:nth-child(odd) { grid-column:1 / -1; }
+  .card { background:var(--panel); border-radius:18px; padding:20px; text-align:center; }
+  svg { width:100%; max-width:340px; height:auto; display:block; margin:0 auto; }
+  svg text { fill:var(--muted); font-size:12px; }
+  .phase { font-size:1.6rem; font-weight:600; min-height:2.4rem; margin-top:8px; }
+  .count { font-size:3rem; font-weight:300; min-height:4.5rem; font-variant-numeric:tabular-nums; }
+  .bar { height:10px; max-width:340px; margin:0 auto 12px; background:#2c3d5e; border-radius:5px; overflow:hidden; }
+  .bar div { width:100%; height:100%; background:var(--accent); transform:scaleX(0); transform-origin:left; }
+  .hint, .progress { color:var(--muted); min-height:1.5rem; }
+  .controls { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+  .options { display:flex; gap:16px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:14px; color:var(--muted); }
+  .options select { padding:4px 8px; }
+  ol { margin:16px 0 0 20px; color:var(--muted); }
+  .warn { margin-top:16px; padding:12px 14px; border-left:3px solid #f2b866; background:var(--panel); border-radius:8px; font-size:.92rem; }
+</style>
+</head>
+<body>
+<h1>Respira</h1>
+<p class="sub">Elige un ejercicio, siéntate cómodo y sigue la animación.</p>
+
+<main>
+  <div class="tabs">
+    <button type="button" data-ex="r478" aria-pressed="true">Respiración 4-7-8</button>
+    <button type="button" data-ex="box" aria-pressed="false">Respiración cuadrada</button>
+    <button type="button" data-ex="sigh" aria-pressed="false">Suspiro cíclico</button>
+    <button type="button" data-ex="coh" aria-pressed="false">Respiración coherente</button>
+    <button type="button" data-ex="dia" aria-pressed="false">Respiración diafragmática</button>
+  </div>
+
+  <div class="about">
+    <p><strong>Para qué se usa:</strong> <span id="use"></span></p>
+    <p><strong>Cuándo se recomienda:</strong> <span id="when"></span></p>
+  </div>
+
+  <section class="card">
+    <!-- Animación 4-7-8: círculo que se expande, se sostiene y se contrae -->
+    <svg id="vis-r478" viewBox="0 0 300 300" role="img" aria-label="Círculo que guía la respiración 4-7-8">
+      <circle cx="150" cy="150" r="130" fill="none" stroke="#2c3d5e" stroke-width="6"/>
+      <circle id="ring" cx="150" cy="150" r="130" fill="none" stroke="#6fd3c7" stroke-width="6" stroke-linecap="round"
+              pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 150 150)"/>
+      <circle id="halo" cx="150" cy="150" r="60" fill="#6fd3c7" opacity=".18"/>
+      <circle id="orb" cx="150" cy="150" r="45" fill="#6fd3c7"/>
+    </svg>
+
+    <!-- Animación cuadrada: un punto recorre un lado por fase -->
+    <svg id="vis-box" viewBox="0 0 300 300" role="img" aria-label="Punto que recorre un cuadrado para guiar la respiración" hidden>
+      <rect id="fill" x="110" y="110" width="80" height="80" rx="14" fill="#7aa8ff" opacity=".35"/>
+      <rect x="50" y="50" width="200" height="200" fill="none" stroke="#2c3d5e" stroke-width="6"/>
+      <path id="trail" d="M50 250 V50 H250 V250 H50" fill="none" stroke="#7aa8ff" stroke-width="6"
+            pathLength="100" stroke-dasharray="0 100"/>
+      <circle id="dot" cx="50" cy="250" r="12" fill="#eef3fb"/>
+      <text x="150" y="34" text-anchor="middle">Pausa 4 s</text>
+      <text x="150" y="278" text-anchor="middle">Espera 4 s</text>
+      <text transform="translate(30 150) rotate(-90)" text-anchor="middle">Inhala 4 s</text>
+      <text transform="translate(270 150) rotate(90)" text-anchor="middle">Exhala 4 s</text>
+    </svg>
+
+    <!-- Suspiro cíclico: globo que se llena en dos pasos -->
+    <svg id="vis-sigh" viewBox="0 0 300 300" role="img" aria-label="Globo que se llena en dos pasos y se vacía lentamente" hidden>
+      <circle cx="150" cy="135" r="115" fill="none" stroke="#2c3d5e" stroke-width="3" stroke-dasharray="6 8"/>
+      <circle cx="150" cy="135" r="99" fill="none" stroke="#2c3d5e" stroke-width="2"/>
+      <path d="M150 255 q-14 14 0 22 t0 20" fill="none" stroke="#9fb0cc" stroke-width="2"/>
+      <path id="knot" d="M150 175 l-9 14 h18 z" fill="#c59bff"/>
+      <circle id="balloon" cx="150" cy="135" r="40" fill="#c59bff"/>
+    </svg>
+
+    <!-- Coherente: punto que sube y baja sobre una onda -->
+    <svg id="vis-coh" viewBox="0 0 300 300" role="img" aria-label="Punto que sube al inhalar y baja al exhalar sobre una onda" hidden>
+      <path id="wave" fill="none" stroke="#2c3d5e" stroke-width="6" stroke-linecap="round"/>
+      <path id="waveDone" fill="none" stroke="#8fd27a" stroke-width="6" stroke-linecap="round"/>
+      <circle id="surfer" cx="30" cy="220" r="14" fill="#eef3fb"/>
+      <text x="90" y="262" text-anchor="middle">Inhala 5 s</text>
+      <text x="210" y="262" text-anchor="middle">Exhala 5 s</text>
+    </svg>
+
+    <!-- Diafragmática: persona acostada; sube el abdomen y el pecho queda quieto -->
+    <svg id="vis-dia" viewBox="0 0 300 300" role="img" aria-label="Persona acostada cuyo abdomen sube al inhalar y baja al exhalar" hidden>
+      <line x1="15" y1="222" x2="285" y2="222" stroke="#2c3d5e" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="52" cy="192" r="26" fill="#9fb0cc"/>
+      <rect x="82" y="188" width="190" height="31" rx="15" fill="#54688f"/>
+      <path d="M88 195 Q120 155 152 195 Z" fill="#54688f"/>
+      <path id="belly" d="M145 195 Q185 185 225 195 Z" fill="#f2b866"/>
+      <ellipse cx="120" cy="171" rx="17" ry="7" fill="#eef3fb"/>
+      <ellipse id="hand" cx="185" cy="184" rx="17" ry="7" fill="#eef3fb"/>
+      <text x="120" y="250" text-anchor="middle">Pecho quieto</text>
+      <text x="195" y="250" text-anchor="middle">Abdomen</text>
+    </svg>
+
+    <div class="phase" id="phase" aria-live="assertive"></div>
+    <div class="count" id="count"></div>
+    <div class="bar" id="bar" role="progressbar" aria-label="Progreso de la fase" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="barFill"></div>
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="progress" id="progress"></div>
+
+    <div class="controls">
+      <button type="button" class="primary" id="start">Comenzar</button>
+      <button type="button" id="pause" disabled>Pausar</button>
+      <button type="button" id="stop" disabled>Detener</button>
+    </div>
+    <div class="options">
+      <label><input type="checkbox" id="sound" checked> Sonido al cambiar de fase</label>
+      <label id="durationWrap" hidden>Duración
+        <select id="duration">
+          <option value="1">1 minuto</option>
+          <option value="3" selected>3 minutos</option>
+          <option value="5">5 minutos</option>
+          <option value="10">10 minutos</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <ol id="steps"></ol>
+  <p class="warn">Si sientes mareo, detén el ejercicio y vuelve a tu respiración normal. No lo practiques mientras conduces o estás en el agua. Si tienes problemas respiratorios u otra condición médica, consulta antes a tu médico.</p>
+</main>
+
+<script>
+const EXERCISES = {
+  r478: {
+    phases: [
+      { name:"Inhala", seconds:4, hint:"Por la nariz", tone:440 },
+      { name:"Mantén", seconds:7, hint:"Retén el aire en los pulmones", tone:523 },
+      { name:"Exhala", seconds:8, hint:"Lentamente por la boca, soltando el aire con suavidad", tone:330 }
+    ],
+    cycles: () => 4,
+    use: "Para relajarte y calmar la ansiedad, alargando la exhalación y bajando el ritmo de la respiración.",
+    when: "Antes de dormir, o en momentos de nervios o estrés, cuando puedas sentarte o acostarte con calma.",
+    steps: [
+      "Inhala por la nariz contando hasta 4 segundos.",
+      "Mantén el aire en los pulmones contando hasta 7 segundos.",
+      "Exhala lentamente por la boca contando hasta 8 segundos, soltando el aire con suavidad.",
+      "Haz hasta 4 ciclos. Si sientes mareo, vuelve a tu respiración normal."
+    ]
+  },
+  box: {
+    phases: [
+      { name:"Inhala", seconds:4, hint:"Llena los pulmones poco a poco", tone:440 },
+      { name:"Pausa",  seconds:4, hint:"Sostén el aire", tone:523 },
+      { name:"Exhala", seconds:4, hint:"Suelta el aire poco a poco", tone:330 },
+      { name:"Espera", seconds:4, hint:"Antes de volver a inhalar", tone:392 }
+    ],
+    use: "Para bajar la tensión y recuperar la concentración con un ritmo parejo y fácil de seguir.",
+    when: "Antes de una reunión, un examen o una presentación, durante una pausa del trabajo o después de un momento estresante.",
+    minutes: 3,
+    steps: [
+      "Inhala en 4 segundos.",
+      "Haz una pausa de 4 segundos.",
+      "Exhala en 4 segundos.",
+      "Espera 4 segundos antes de volver a inhalar.",
+      "Repite durante unos minutos para bajar la tensión."
+    ]
+  },
+  sigh: {
+    phases: [
+      { name:"Inhala", seconds:4, hint:"Lentamente por la nariz", tone:440 },
+      { name:"Inhala otra vez", seconds:1, hint:"Un sorbo corto de aire para terminar de llenar", tone:587 },
+      { name:"Exhala", seconds:8, hint:"Lento y completo por la boca", tone:330 }
+    ],
+    minutes: 5,
+    use: "Para mejorar el estado de ánimo y aliviar el estrés, dando protagonismo a una exhalación larga.",
+    when: "Como práctica diaria de unos 5 minutos, o cuando notes tensión o agobio.",
+    steps: [
+      "Siéntate o acuéstate cómodamente.",
+      "Inhala lentamente por la nariz.",
+      "Sin soltar el aire, haz una segunda inhalación corta para llenar los pulmones.",
+      "Exhala lenta y completamente por la boca.",
+      "Repite durante unos 5 minutos sin forzar."
+    ]
+  },
+  coh: {
+    phases: [
+      { name:"Inhala", seconds:5, hint:"Suave y continuo, por la nariz", tone:440 },
+      { name:"Exhala", seconds:5, hint:"Sin pausas, soltando el aire con calma", tone:330 }
+    ],
+    minutes: 5,
+    use: "Para favorecer la calma con un ritmo lento y parejo de 6 respiraciones por minuto.",
+    when: "Como práctica diaria, o para relajarte al terminar la jornada.",
+    steps: [
+      "Siéntate con la espalda apoyada y los hombros relajados.",
+      "Inhala por la nariz durante 5 segundos.",
+      "Exhala durante 5 segundos, sin pausas entre una respiración y otra.",
+      "Respira con suavidad, sin llenar los pulmones al máximo."
+    ]
+  },
+  dia: {
+    phases: [
+      { name:"Inhala", seconds:4, hint:"Por la nariz: deja que suba el abdomen", tone:440 },
+      { name:"Exhala", seconds:6, hint:"Con los labios fruncidos: el abdomen baja", tone:330 }
+    ],
+    minutes: 5,
+    use: "Para aprender a usar el diafragma y relajarte, respirando con el abdomen en lugar del pecho.",
+    when: "En momentos tranquilos, para practicar la técnica; al principio resulta más fácil acostado.",
+    steps: [
+      "Acuéstate o siéntate cómodamente.",
+      "Pon una mano sobre el pecho y otra sobre el abdomen.",
+      "Inhala por la nariz y siente cómo sube la mano del abdomen.",
+      "Exhala con los labios fruncidos mientras el abdomen baja.",
+      "Procura que la mano del pecho se mueva lo menos posible."
+    ]
+  }
+};
+
+const PREP = 3; // segundos de preparación
+const $ = id => document.getElementById(id);
+const cycleSeconds = ex => ex.phases.reduce((s, f) => s + f.seconds, 0);
+// Ejercicios por duración: se redondea hacia arriba para terminar un ciclo completo
+const cycleCount = ex => ex.cycles ? ex.cycles() : Math.ceil(Number($("duration").value) * 60 / cycleSeconds(ex));
+
+let current = "r478";
+let state = "idle";           // idle | running | paused | done
+let elapsed = 0, lastFrame = 0, frame = 0, lastKey = "", totalCycles = 0;
+let audio = null, wakeLock = null;
+
+const ease = t => (1 - Math.cos(Math.PI * t)) / 2;
+
+function beep(freq) {
+  if (!$("sound").checked || !audio) return;
+  const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + 0.65);
+}
+
+// Evita que la pantalla se apague durante el ejercicio (si el navegador lo permite)
+async function keepAwake(on) {
+  try {
+    if (on) {
+      const lock = await navigator.wakeLock?.request("screen");
+      if (state === "running") wakeLock = lock; else lock?.release();
+    } else {
+      await wakeLock?.release();
+      wakeLock = null;
+    }
+  } catch (_) { /* opcional */ }
+}
+
+/* ---------- Animaciones ---------- */
+// index: fase actual (-1 = reposo); p: avance de la fase de 0 a 1
+function draw(index, p) {
+  if (current === "r478") {
+    let size = 0;                          // 0 = pulmones vacíos, 1 = llenos
+    if (index === 0) size = ease(p);
+    else if (index === 1) size = 1;
+    else if (index === 2) size = 1 - ease(p);
+    const r = 45 + 65 * size;
+    // Pulso suave del halo mientras se mantiene el aire
+    const pulse = index === 1 ? 4 * Math.sin(p * 7 * Math.PI) : 0;
+    $("orb").setAttribute("r", r);
+    $("halo").setAttribute("r", r + 14 + pulse);
+    $("ring").setAttribute("stroke-dasharray", `${index < 0 ? 0 : p * 100} 100`);
+    $("ring").style.opacity = index < 0 ? 0 : 1;
+  } else if (current === "sigh") {
+    let size = 0;
+    if (index === 0) size = 0.8 * ease(p);
+    else if (index === 1) size = 0.8 + 0.2 * ease(p);
+    else if (index === 2) size = 1 - ease(p);
+    const r = 40 + 75 * size;
+    $("balloon").setAttribute("r", r);
+    $("knot").setAttribute("d", `M150 ${135 + r - 2} l-9 14 h18 z`);
+  } else if (current === "coh") {
+    // Un ciclo = una onda: la primera mitad sube (inhala), la segunda baja (exhala)
+    const done = index < 0 ? 0 : (index + p) / 2;
+    const point = t => [30 + 240 * t, 150 + 70 * Math.cos(2 * Math.PI * t)];
+    const path = end => Array.from({ length:61 }, (_, n) =>
+      `${n ? "L" : "M"}${point(end * n / 60).map(v => v.toFixed(1)).join(" ")}`).join("");
+    $("wave").setAttribute("d", path(1));
+    $("waveDone").setAttribute("d", path(done));
+    $("waveDone").style.opacity = index < 0 ? 0 : 1;
+    const [x, y] = point(done);
+    $("surfer").setAttribute("cx", x);
+    $("surfer").setAttribute("cy", y);
+  } else if (current === "dia") {
+    const size = index === 0 ? ease(p) : index === 1 ? 1 - ease(p) : 0;
+    $("belly").setAttribute("d", `M145 195 Q185 ${185 - 80 * size} 225 195 Z`);
+    $("hand").setAttribute("cy", 184 - 40 * size);
+  } else {
+    const i = Math.max(index, 0), q = index < 0 ? 0 : p;
+    const corners = [[50,250],[50,50],[250,50],[250,250]];
+    const [x1,y1] = corners[i], [x2,y2] = corners[(i + 1) % 4];
+    $("dot").setAttribute("cx", x1 + (x2 - x1) * q);
+    $("dot").setAttribute("cy", y1 + (y2 - y1) * q);
+    $("trail").setAttribute("stroke-dasharray", `${(i + q) * 25} 100`);
+    $("trail").style.opacity = index < 0 ? 0 : 1;
+
+    let size = 0;
+    if (index === 0) size = ease(p);
+    else if (index === 1) size = 1;
+    else if (index === 2) size = 1 - ease(p);
+    const side = 80 + 100 * size;
+    for (const a of ["width","height"]) $("fill").setAttribute(a, side);
+    for (const a of ["x","y"]) $("fill").setAttribute(a, 150 - side / 2);
+  }
+}
+
+/* ---------- Lógica del ejercicio ---------- */
+// Tiempo restante con décimas (el margen evita errores de redondeo)
+const countdown = s => (Math.ceil(s * 10 - 1e-6) / 10).toFixed(1);
+
+// p: avance del conteo actual, de 0 a 1
+function setBar(p) {
+  $("barFill").style.transform = `scaleX(${p})`;
+  $("bar").setAttribute("aria-valuenow", Math.round(p * 100));
+}
+
+function show(phase, count, hint, progress) {
+  // Solo se escribe si cambia, para no repetir anuncios del lector de pantalla
+  for (const [id, v] of [["phase",phase],["count",count],["hint",hint],["progress",progress]]) {
+    if ($(id).textContent !== String(v)) $(id).textContent = v;
+  }
+}
+
+function render() {
+  const ex = EXERCISES[current];
+  if (elapsed < PREP) {
+    draw(-1, 0);
+    setBar(elapsed / PREP);
+    show("Prepárate", countdown(PREP - elapsed),
+         current === "r478" ? "Vacía los pulmones" : "Relaja los hombros", "");
+    return;
+  }
+  const cycleLength = cycleSeconds(ex);
+  const t = elapsed - PREP;
+  if (t >= cycleLength * totalCycles) return finish();
+
+  const cycle = Math.floor(t / cycleLength);
+  let rest = t % cycleLength, i = 0;
+  while (rest >= ex.phases[i].seconds) rest -= ex.phases[i++].seconds;
+  const f = ex.phases[i];
+
+  const key = `${cycle}-${i}`;
+  if (key !== lastKey) { lastKey = key; beep(f.tone); }
+
+  draw(i, rest / f.seconds);
+  setBar(rest / f.seconds);
+  show(f.name, countdown(f.seconds - rest), f.hint, `Ciclo ${cycle + 1} de ${totalCycles}`);
+}
+
+function tick(now) {
+  if (state !== "running") return;
+  elapsed += Math.max(0, now - lastFrame) / 1000;
+  lastFrame = now;
+  render();
+  if (state === "running") frame = requestAnimationFrame(tick);
+}
+
+function run() {
+  state = "running";
+  lastFrame = performance.now();
+  frame = requestAnimationFrame(tick);
+  keepAwake(true);
+  updateButtons();
+}
+
+function start() {
+  cancelAnimationFrame(frame);
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx) { audio = audio || new Ctx(); audio.resume(); }
+  elapsed = 0;
+  lastKey = "";
+  totalCycles = cycleCount(EXERCISES[current]);
+  run();
+  render();
+}
+
+function togglePause() {
+  if (state === "running") {
+    state = "paused";
+    cancelAnimationFrame(frame);
+    keepAwake(false);
+    $("phase").textContent = "En pausa";
+    $("hint").textContent = "Respira con normalidad";
+    updateButtons();
+  } else if (state === "paused") {
+    // Al reanudar se reinicia el ciclo en curso, para no retomar a mitad de una respiración
+    const len = cycleSeconds(EXERCISES[current]);
+    elapsed = elapsed < PREP ? 0 : PREP + Math.floor((elapsed - PREP) / len) * len;
+    lastKey = "";
+    run();
+    render();
+  }
+}
+
+function reset() {
+  state = "idle";
+  cancelAnimationFrame(frame);
+  keepAwake(false);
+  draw(-1, 0);
+  setBar(0);
+  const n = cycleCount(EXERCISES[current]);
+  show("Listo para empezar", "", "Pulsa Comenzar o la barra espaciadora", `${n} ciclos`);
+  updateButtons();
+}
+
+function finish() {
+  state = "done";
+  cancelAnimationFrame(frame);
+  keepAwake(false);
+  draw(-1, 0);
+  setBar(1);
+  beep(660);
+  show("¡Completado!", "✓", "Vuelve a tu respiración normal", `${totalCycles} ciclos realizados`);
+  updateButtons();
+}
+
+function updateButtons() {
+  const active = state === "running" || state === "paused";
+  $("start").textContent = active ? "Reiniciar" : state === "done" ? "Repetir" : "Comenzar";
+  $("pause").textContent = state === "paused" ? "Reanudar" : "Pausar";
+  $("pause").disabled = !active;
+  $("stop").disabled = !active;
+  $("duration").disabled = active;
+}
+
+function select(id) {
+  current = id;
+  document.querySelectorAll("[data-ex]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ex === id));
+  // Los elementos SVG no tienen la propiedad .hidden: se usa el atributo
+  for (const key of Object.keys(EXERCISES)) $(`vis-${key}`).toggleAttribute("hidden", key !== id);
+  // Cada ejercicio recuerda su propia duración
+  $("durationWrap").hidden = !EXERCISES[id].minutes;
+  if (EXERCISES[id].minutes) $("duration").value = EXERCISES[id].minutes;
+  $("use").textContent = EXERCISES[id].use;
+  $("when").textContent = EXERCISES[id].when;
+  $("steps").replaceChildren(...EXERCISES[id].steps.map(s => Object.assign(document.createElement("li"), { textContent:s })));
+  reset();
+}
+
+document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => select(b.dataset.ex)));
+$("start").addEventListener("click", start);
+$("pause").addEventListener("click", togglePause);
+$("stop").addEventListener("click", reset);
+$("duration").addEventListener("change", () => {
+  EXERCISES[current].minutes = Number($("duration").value);
+  reset();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.code === "Escape") reset();
+  if (e.code === "Space" && !e.target.closest("button, select, input")) {
+    e.preventDefault();
+    state === "idle" || state === "done" ? start() : togglePause();
+  }
+});
+
+// Si cambias de pestaña, se pausa automáticamente
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "running") togglePause();
+});
+
+select("r478");
+</script>
+</body>
+</html>
